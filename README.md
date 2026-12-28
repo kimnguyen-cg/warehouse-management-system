@@ -1,9 +1,11 @@
-# warehouse-management-system[README.md](https://github.com/user-attachments/files/36903311/README.md)
+[README.md](https://github.com/user-attachments/files/36904229/README.md)
 # Warehouse Labor Productivity & Cost Dashboard
 
 **Question:** Where is this warehouse losing labor hours, and what would fixing it save?
 
 > **All data is simulated** by `generate_data.py`. It does not come from any real company, and all savings are modeled.
+
+**Tools:** BigQuery (SQL), Power BI, DAX
 
 ## Data
 26 weeks (Jun 1 - Nov 29, 2026), 48 employees, 2 shifts, 5 zones.
@@ -31,18 +33,7 @@ erDiagram
     dim_date ||--o{ fact_orders : ship_date
 ```
 
-## Steps
-1. **Clean:** complete the three TODOs in `sql/02_cleaning.sql`, then run `py build_database.py` until every check says PASS. `warehouse.db` opens in any SQLite tool, such as DB Browser for SQLite.
-2. **Load:** in Power BI, import the eight CSVs from `data_clean/`. Set date columns to Date and `_ts` columns to Date/Time.
-3. **Model:** create exactly the nine relationships above, one-to-many and single direction. Delete any others Power BI adds, especially between fact tables. Mark `dim_date` as the date table, and sort `month_name` by `month_start` and `day_name` by `day_of_week` (sorting months needs one `month_start` per name, which this data has).
-4. **Measure:** add the DAX in `dax/measures.md`.
-5. **Build three pages:**
-   - **Site overview:** cards for UPH Paid, Cost per Unit, On-Time % and Pick Accuracy; 4-week UPH trend
-   - **Labor deep dive:** UPH Direct vs. target by zone; Unrecorded % by shift; Overtime % by month
-   - **Savings simulator:** Gap Closed slider, zone slicer, Modeled Savings card
-6. **Test:** are picking errors more likely late in a long shift?
-7. **Memo:** one page with three findings, three actions and the modeled savings.
-
-Shift and zone slicers don't affect On-Time %, because orders aren't linked to them.
-
-Check your totals against `solution/ANSWERS.md`. Try each step before opening `solution/`.
+## How to run
+1. Load `data_raw/` into a BigQuery dataset named `warehouse`, using `bigquery/00_upload_schemas.md`.
+2. Run the scripts in `bigquery/` in number order.
+3. Import the `dim_` and `fact_` tables into Power BI and add the measures in `dax/measures.md`.
