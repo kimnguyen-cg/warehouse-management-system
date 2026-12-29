@@ -1,13 +1,19 @@
 [README.md](https://github.com/user-attachments/files/36904229/README.md)
-# Warehouse Labor Productivity & Cost Dashboard
+## Warehouse Labor Productivity & Cost Dashboard
+**EXECUTIVE SUMMARY**: 
 
-**Question:** Where is this warehouse losing labor hours, and what would fixing it save?
+*Business problem*: **Question:** Where is this warehouse losing labor hours, and what would fixing it save?
+
+*The solution*: 
+
+*A few next step*:
+
+*Tools:* BigQuery (SQL), Power BI, DAX
+
+*Results and business recommendation*: 
+### Data
 
 > **All data is simulated** by `generate_data.py`. It does not come from any real company, and all savings are modeled.
-
-**Tools:** BigQuery (SQL), Power BI, DAX
-
-## Data
 26 weeks (Jun 1 - Nov 29, 2026), 48 employees, 2 shifts, 5 zones.
 
 | File in `data_raw/` | Stands in for | One row is |
@@ -33,7 +39,3 @@ erDiagram
     dim_date ||--o{ fact_orders : ship_date
 ```
 
-## How to run
-1. Load `data_raw/` into a BigQuery dataset named `warehouse`, using `bigquery/00_upload_schemas.md`.
-2. Run the scripts in `bigquery/` in number order.
-3. Import the `dim_` and `fact_` tables into Power BI and add the measures in `dax/measures.md`.
