@@ -1,6 +1,3 @@
--- STEP 5. Replace each ____ (13 blanks). GUIDE.md explains every one.
--- Work on one table at a time: highlight its statement and click Run. Build fact_picks before fact_labor.
-
 -- ---------- fact_picks: one row per pick task ----------
 CREATE OR REPLACE TABLE warehouse.fact_picks AS
 WITH ranked AS (
@@ -9,21 +6,21 @@ WITH ranked AS (
 ),
 cleaned AS (
   SELECT task_id, order_id, shift_id, sku,
-         ____ AS clean_id,   -- blank 2: always looks like EMP-1007
-         ____ AS zone_id,   -- blank 3: always A, B, C, D or E
+         CONCAT('EMP-',REGEXP_EXTRACT(TRIM(user_id), '[0-9]+')) AS clean_id,   
+         RIGHT(UPPER(TRIM(zone)), 1) AS zone_id,   
          CAST(start_ts AS DATETIME) AS start_ts,
          CAST(end_ts AS DATETIME) AS end_ts,
          CAST(units_picked AS INT64) AS units,
          CAST(error_units AS INT64) AS error_units
   FROM ranked
-  WHERE ____   -- blank 4: keep only the first copy
+  WHERE rn = 1   
 )
 SELECT c.task_id, c.order_id,
-       ____ AS work_date,   -- blank 5: the day the shift started
+       DATE(DATETIME_SUB(c.start_ts, INTERVAL 5 HOUR)) AS work_date,   
        c.shift_id,
-       ____ AS employee_id,   -- blank 6: 'UNKNOWN' when there is no match
+       COALESCE(e.employee_id, 'UNBKNOWN') AS employee_id,   
        c.zone_id, c.sku, c.start_ts, c.end_ts, c.units, c.error_units,
-       ____ AS direct_hours   -- blank 7
+       DATETIME_DIFF(c..end_ts, c.start_ts, SECOND) / 3600 AS direct_hours   
 FROM cleaned AS c
 LEFT JOIN warehouse.dim_employee AS e ON e.employee_id = c.clean_id;
 
@@ -44,25 +41,25 @@ punches AS (
 ),
 paid AS (
   SELECT p.employee_id, p.work_date, p.shift_id,
-         ____ AS is_clock_out_estimated,   -- blank 8: 1 when clock_out is missing
+         IF( p.clock_out ISNULL, 1, 0) AS is_clock_out_estimated,   
          DATETIME_DIFF(
            COALESCE(p.clock_out, GREATEST(p.scheduled_end, COALESCE(t.last_end, p.scheduled_end))),
-           p.clock_in, SECOND) / 3600 - ____ AS paid_hours   -- blank 9: the unpaid break, in hours
+           p.clock_in, SECOND) / 3600 - 0.5 AS paid_hours   
   FROM punches AS p
   LEFT JOIN last_task AS t ON t.employee_id = p.employee_id AND t.work_date = p.work_date
 ),
 running AS (
   SELECT *, SUM(paid_hours) OVER (
-              PARTITION BY ____, ____   -- blank 10: restart for each employee and each week
+              PARTITION BY employee_id, DATE_TRUNC(work_date, WEEK(MONDAY))   
               ORDER BY work_date) AS week_hours
   FROM paid
 ),
 overtime AS (
-  SELECT *, ____ AS overtime_hours   -- blank 11: hours above 40, never negative
+  SELECT *, ____ AS overtime_hours   
   FROM running
 )
 SELECT o.employee_id, o.work_date, o.shift_id, o.paid_hours, o.overtime_hours,
-       ____ AS labor_cost,   -- blank 12: overtime is paid at 1.5x
+       (o.paid_hours + 0.5 * o.overtime_hours) * e.hourly_rate AS labor_cost,   
        o.is_clock_out_estimated
 FROM overtime AS o
 JOIN warehouse.dim_employee AS e ON e.employee_id = o.employee_id;
@@ -73,5 +70,5 @@ SELECT order_id,
        DATE(CAST(shipped_ts AS DATETIME)) AS ship_date,
        CAST(promised_ship_ts AS DATETIME) AS promised_ship_ts,
        CAST(shipped_ts AS DATETIME) AS shipped_ts,
-       ____ AS is_on_time   -- blank 13: 1 when shipped by the promised time
+       IF(CAST(shipped_ts AS DATETIME) <= CAST(promised_ship_ts AS DATETIME), 1, 0) AS is_on_time   
 FROM warehouse.stg_orders;
